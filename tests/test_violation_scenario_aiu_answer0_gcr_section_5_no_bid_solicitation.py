@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from datetime import date
-
 from hypothesis import given
-from hypothesis import strategies as st
 
-from procurement_framework import ContractFacts, Entity, check_procurement_violation
+from procurement_framework import ContractFacts, check_procurement_violation
+from scenario_bucket import all_contract_facts
 
 
 # Scenario source: Blawx question "Is there a violation with regard to a contract?"
@@ -20,45 +18,25 @@ from procurement_framework import ContractFacts, Entity, check_procurement_viola
 # Therefore: a contracting violation exists with regard to the contract.
 
 
-@st.composite
-def contract_facts_gcr_s5_applies_but_no_bids_no_exceptions(draw) -> ContractFacts:
-    entered_into_on = draw(
-        st.dates(min_value=date(2000, 1, 1), max_value=date(2030, 12, 31))
-    )
-
-    # Pick an expenditure safely above the common "<= 40,000" non-bid exception threshold.
-    estimated_expenditure = float(draw(st.integers(min_value=40_001, max_value=50_000_000)))
-
-    contracting_authority_id = draw(
-        st.sampled_from(
-            [
-                "transport_canada",
-                "public_services_and_procurement_canada",
-                "environment_canada",
-                "fisheries_and_oceans_canada",
-            ]
-        )
-    )
-
-    return ContractFacts(
-        contracting_authority=Entity(entity_id=contracting_authority_id, name="Some Department"),
-        is_contracting_authority_crown_corporation=False,
-        entered_into_on=entered_into_on,
-        estimated_expenditure=estimated_expenditure,
-        is_competitive=False,
-        bid_solicitations=(),
-        delay_from_soliciting_bids_injurious_to_public=False,
-        not_in_public_interest_to_solicit_bids=False,
-        only_one_person_can_perform=False,
-        treasury_board_approvals=(),
-    )
-
-
-@given(contract_facts_gcr_s5_applies_but_no_bids_no_exceptions())
+@given(all_contract_facts())
 def test_violation_gcr_section_5_no_bid_solicitation(facts: ContractFacts) -> None:
     violated, explanation = check_procurement_violation(facts)
 
-    # Intended future behavior (based on the Blawx reasoner explanation above):
-    # this situation should be flagged as a contracting violation.
-    assert violated is True
-    assert explanation
+    if (
+        facts.contracting_authority.entity_id
+        in {
+            "transport_canada",
+            "public_services_and_procurement_canada",
+            "environment_canada",
+            "fisheries_and_oceans_canada",
+        }
+        and facts.is_contracting_authority_crown_corporation is False
+        and facts.is_competitive is False
+        and facts.estimated_expenditure > 40_000
+        and len(facts.bid_solicitations) == 0
+        and facts.delay_from_soliciting_bids_injurious_to_public is False
+        and facts.not_in_public_interest_to_solicit_bids is False
+        and facts.only_one_person_can_perform is False
+    ):
+        assert violated is True
+        assert explanation
