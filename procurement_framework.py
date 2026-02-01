@@ -1,10 +1,11 @@
 """Procurement rule evaluation framework.
 
 This module defines a small set of dataclasses to capture procurement-related
-facts about a contract and provides a stubbed evaluator function.
+facts about a contract and provides an evaluator function.
 
-The evaluator currently always returns "no violation" (False), but the shapes
-are designed so you can add rule checks incrementally without changing inputs.
+The evaluator implements a small set of rule checks and returns either a
+violation (True) with an explanation, or (False, "No procurement violation detected.")
+when none of the implemented rules apply.
 """
 
 from __future__ import annotations
@@ -70,14 +71,21 @@ ViolationResult = Tuple[bool, str]
 def check_procurement_violation(facts: ContractFacts) -> ViolationResult:
     """Return (violated, explanation).
 
-    For now, this is a stub that always returns "no violation".
+        This function evaluates a small set of currently implemented procurement rules
+        against the provided contract facts.
 
-    Future implementation sketch (intentionally not implemented yet):
-    - Determine governing rule set based on contracting authority classification.
-    - Evaluate whether competitive process was required based on thresholds.
-    - Evaluate whether bid solicitation occurred with required timing.
-    - Evaluate whether exceptions apply (urgency/public interest/sole source).
-    - Evaluate whether Treasury Board approval was required/obtained.
+        Implemented checks (in order):
+        - GCR s5-style bid solicitation requirement for non-competitive contracts over
+            40,000 entered into by a subset of departments. If no bid solicitations are
+            present and no GCR s6-style exception flags are set (urgency/public interest/
+            sole source), returns a violation.
+        - DMP 4.6.1.1-style Treasury Board approval requirement when the estimated
+            expenditure exceeds a basic contracting limit (limits depend on contracting
+            authority and whether the contract is competitive). Approval must occur on or
+            before the contract's entered-into date.
+
+        If none of the implemented rules are triggered, returns (False, "No procurement
+        violation detected.").
     """
 
     approved_before_entered_into = any(
