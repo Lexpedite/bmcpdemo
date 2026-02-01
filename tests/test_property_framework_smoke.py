@@ -1,14 +1,7 @@
-from __future__ import annotations
+"""Deprecated.
 
-from hypothesis import given
-from hypothesis import strategies as st
+This file previously contained a Hypothesis smoke test.
 
-
-def add_one(x: int) -> int:
-    return x + 1
-
-
-@given(st.integers())
-def test_hypothesis_smoke_add_one_is_never_identity(x: int) -> None:
-    # This is a simple smoke test to confirm Hypothesis is running under pytest.
-    assert add_one(x) != x
+It's intentionally empty now so that the test suite only reflects procurement
+rule properties.
+"""
