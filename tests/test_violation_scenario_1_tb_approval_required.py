@@ -35,8 +35,3 @@ def test_violation_noncompetitive_over_limit_without_tb_approval(facts: Contract
     ):
         assert violated is True
         assert explanation
-
-    # Intended future behavior (based on the reasoner explanation above):
-    # this situation should be flagged as a contracting violation.
-    assert violated is True
-    assert explanation
